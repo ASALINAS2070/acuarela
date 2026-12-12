@@ -229,7 +229,7 @@
 
 <header>
   <div class="barra">
-    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 33 · código y etiquetas</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
+    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 34 · importar/actualizar códigos</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
   </div>
   <nav role="tablist">
     <button role="tab" aria-selected="false" data-tab="inicio">Inicio</button>
@@ -1928,18 +1928,22 @@ function importacionDirecta(filas){
     subfamilia:idx('subfamilia / temperatura')>=0?idx('subfamilia / temperatura'):idx('subfamilia'),
     pigmentos:idx('pigmentos'), pigmentoNombre:idx('nombre del pigmento'), opacidad:idx('opacidad'),
     permanencia:idx('permanencia'), tine:idx('tine'), granula:idx('granula'), lifting:idx('lifting'),
-    serie:idx('serie'), swatch:idx('color'), notas:idx('notas') };
+    serie:idx('serie'), swatch:idx('color'), notas:idx('notas'),
+    codClas: (idx('código clasificación')>=0?idx('código clasificación'):(idx('codigo clasificacion')>=0?idx('codigo clasificacion'):(idx('código de clasificación')>=0?idx('código de clasificación'):idx('codigo')))) };
   const cuerpo=filas.slice(1);
   const marcasNuevas=new Set();
+  const soloCod = (col.nombreEs>=0 && col.marca>=0 && col.codClas>=0 && col.pigmentos<0 && col.opacidad<0 && col.permanencia<0);
   const pinturas=cuerpo.map(f=>{
     const g=k=>{ const i=col[k]; return i>=0?String(f[i]??'').trim():''; };
     const marcaTxt=g('marca'); const marcaId=idMarcaImport(marcaTxt, marcasNuevas);
-    return { id:uid(), nombreEs:g('nombreEs'), nombreEn:g('nombreEn'), marca:marcaId, familia:g('familia')||'Otro',
+    const o={ id:uid(), nombreEs:g('nombreEs'), nombreEn:g('nombreEn'), marca:marcaId, familia:g('familia')||'Otro',
       subfamilia:g('subfamilia'), pigmentos:g('pigmentos'), pigmentoNombre:g('pigmentoNombre'),
       opacidad:g('opacidad')||'Transparente', permanencia:g('permanencia'),
       tine:/^s/i.test(g('tine')), granula:/^s/i.test(g('granula')), lifting:g('lifting'),
       serie:g('serie'), codigo:'', formato:'Tubo 15 ml', estado:'Lleno', cantidad:1,
-      swatch:(/^#/.test(g('swatch'))?g('swatch'):''), notas:g('notas') };
+      swatch:(/^#/.test(g('swatch'))?g('swatch'):''), notas:g('notas'), codClas:(col.codClas>=0?g('codClas').toUpperCase():'') };
+    o.__soloCod=soloCod;
+    return o;
   }).filter(p=>p.nombreEs);
   if(!pinturas.length) return false;
   const marca0=pinturas[0]?nombreMarca(pinturas[0].marca):'';
@@ -1950,7 +1954,22 @@ function importacionDirecta(filas){
   if(alCatalogo){
     for(const p of pinturas){ datos.catalogo.push({ marca:p.marca, en:p.nombreEn||p.nombreEs, es:p.nombreEs, codigo:p.codigo||'', serie:p.serie||'', pigmentos:p.pigmentos||'', permanencia:p.permanencia||'', tincion:p.tine?'Tiñe':'No tiñe', tine:!!p.tine, granula:!!p.granula, opacidad:p.opacidad||'Transparente', familia:p.familia||'Otro', swatch:p.swatch||'', subfamilia:p.subfamilia||'', lifting:p.lifting||'', fuente:'Importado de Excel', lote }); }
   } else {
-    for(const p of pinturas){ p.lote=lote; datos.pinturas.push(p); }
+    const norm2=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    const clave=p=>p.marca+'|'+norm2(p.nombreEs||p.nombreEn);
+    const existentes={}; datos.pinturas.forEach(p=>{ existentes[clave(p)]=p; });
+    let nuevos=0, actualizados=0;
+    for(const p of pinturas){
+      const ex=existentes[clave(p)];
+      if(ex){
+        if(p.__soloCod){ if(p.codClas) ex.codClas=p.codClas; }
+        else { ['nombreEn','familia','subfamilia','pigmentos','pigmentoNombre','opacidad','permanencia','tine','granula','lifting','serie'].forEach(k=>{ if(p[k]!==''&&p[k]!==undefined) ex[k]=p[k]; }); if(p.codClas) ex.codClas=p.codClas; if(/^#/.test(p.swatch)) ex.swatch=p.swatch; }
+        actualizados++;
+      } else { delete p.__soloCod; p.lote=lote; datos.pinturas.push(p); existentes[clave(p)]=p; nuevos++; }
+    }
+    ultimoLote={ tipo:'pinturas', lote, n:nuevos };
+    guardar(`${actualizados} actualizados · ${nuevos} nuevos`); rellenarFiltros(); rellenarFiltrosCat(); pintar(); pintarCat(); pintarMarcas(); actualizarBotonesDeshacer();
+    alert(`Importación a Mis pinturas:\n· ${actualizados} colores existentes actualizados.\n· ${nuevos} colores nuevos añadidos.`+(marcasNuevas.size?`\n· ${marcasNuevas.size} marcas nuevas.`:'')+(nuevos?'\n\nSi los nuevos no debían crearse, usa «Deshacer última importación».':''));
+    return true;
   }
   ultimoLote={ tipo: alCatalogo?'catalogo':'pinturas', lote, n:pinturas.length };
   guardar(`${pinturas.length} colores importados`); rellenarFiltros(); rellenarFiltrosCat(); pintar(); pintarCat(); pintarMarcas();
