@@ -222,14 +222,14 @@
   select.filtro-sin:has(option[value=""]:checked){color:var(--gris)}
   select.filtro-sin{color:var(--tinta)}
 
-  .cod-badge{display:inline-block;color:#fff;font-size:13px;font-weight:700;border-radius:5px;padding:1px 7px;letter-spacing:.04em;vertical-align:middle;font-family:-apple-system,Helvetica,Arial,sans-serif}
+  .cod-badge{display:inline-block;color:#fff;font-size:15px;font-weight:800;border-radius:6px;padding:2px 9px;letter-spacing:.05em;vertical-align:middle;font-family:-apple-system,Helvetica,Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
 
 <header>
   <div class="barra">
-    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 34 · importar/actualizar códigos</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
+    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 35 · código más visible</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
   </div>
   <nav role="tablist">
     <button role="tab" aria-selected="false" data-tab="inicio">Inicio</button>
@@ -653,11 +653,11 @@
       <div><label>Serie</label><input name="serie" placeholder="1, 2, 3…"></div>
       <div><label>Código / número de la marca</label><input name="codigo" placeholder="263"></div>
       <div class="ancho" style="background:var(--papel-2);border-radius:var(--r);padding:10px 12px">
-        <label style="margin-bottom:4px">Código de clasificación (letra de familia + número de temperatura)</label>
+        <label style="margin-bottom:6px;font-weight:700;color:var(--tinta);font-size:15px">Código de clasificación</label>
         <div class="colorfila" style="align-items:center;gap:10px">
-          <input name="codClas" id="cod-clas" placeholder="B50" style="width:120px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+          <input name="codClas" id="cod-clas" placeholder="B50" style="width:130px;font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:.06em;color:var(--tinta);border:2px solid var(--ultramar);border-radius:8px;padding:8px 12px;text-align:center">
           <button type="button" class="btn sec" id="cod-auto" style="padding:8px 12px;font-size:13px">Letra automática</button>
-          <span id="cod-temp" class="chip" style="font-size:13px"></span>
+          <span id="cod-temp" style="display:none;font-size:14px;font-weight:700;color:#fff;border-radius:99px;padding:4px 12px"></span>
         </div>
         <div class="n" style="font-size:12px;color:var(--gris);margin-top:6px">Letra por familia: <b>Y</b> amarillos · <b>O</b> naranjas · <b>R</b> rojos/rosas · <b>V</b> violetas · <b>B</b> azules · <b>G</b> verdes · <b>E</b> tierras · <b>K</b> grises/negros. Número: <b>01–39</b> cálido · <b>40–49</b> neutro · <b>50–99</b> frío.</div>
       </div>
@@ -2348,7 +2348,7 @@ $('#dlg-zoom').addEventListener('cancel',()=>{});
 function actualizarChipTemp(){
   const el=document.getElementById('cod-clas'); const chip=document.getElementById('cod-temp'); if(!el||!chip) return;
   const {num}=partirCodigo(el.value); const t=tempDeNumero(num);
-  if(t){ chip.textContent=t; chip.style.borderColor=tempColorHex(t); chip.style.color=tempColorHex(t); chip.style.display='inline-block'; }
+  if(t){ chip.textContent=t; chip.style.background=tempColorHex(t); chip.style.display='inline-block'; }
   else { chip.textContent=''; chip.style.display='none'; }
 }
 (function(){
