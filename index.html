@@ -229,7 +229,7 @@
 
 <header>
   <div class="barra">
-    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 35 · código más visible</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
+    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 36 · número automático por temperatura</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
   </div>
   <nav role="tablist">
     <button role="tab" aria-selected="false" data-tab="inicio">Inicio</button>
@@ -654,12 +654,15 @@
       <div><label>Código / número de la marca</label><input name="codigo" placeholder="263"></div>
       <div class="ancho" style="background:var(--papel-2);border-radius:var(--r);padding:10px 12px">
         <label style="margin-bottom:6px;font-weight:700;color:var(--tinta);font-size:15px">Código de clasificación</label>
-        <div class="colorfila" style="align-items:center;gap:10px">
-          <input name="codClas" id="cod-clas" placeholder="B50" style="width:130px;font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:.06em;color:var(--tinta);border:2px solid var(--ultramar);border-radius:8px;padding:8px 12px;text-align:center">
-          <button type="button" class="btn sec" id="cod-auto" style="padding:8px 12px;font-size:13px">Letra automática</button>
+        <div class="colorfila" style="align-items:center;gap:8px;flex-wrap:wrap">
+          <input name="codClas" id="cod-clas" placeholder="B50" style="width:120px;font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:.06em;color:var(--tinta);border:2px solid var(--ultramar);border-radius:8px;padding:8px 12px;text-align:center">
+          <button type="button" class="btn sec" id="cod-calido" style="padding:8px 12px;font-size:13px;border-color:#c9622a;color:#c9622a;font-weight:600">Cálido</button>
+          <button type="button" class="btn sec" id="cod-neutro" style="padding:8px 12px;font-size:13px;border-color:#6e6a60;color:#6e6a60;font-weight:600">Neutro</button>
+          <button type="button" class="btn sec" id="cod-frio" style="padding:8px 12px;font-size:13px;border-color:#2e5aa8;color:#2e5aa8;font-weight:600">Frío</button>
           <span id="cod-temp" style="display:none;font-size:14px;font-weight:700;color:#fff;border-radius:99px;padding:4px 12px"></span>
         </div>
-        <div class="n" style="font-size:12px;color:var(--gris);margin-top:6px">Letra por familia: <b>Y</b> amarillos · <b>O</b> naranjas · <b>R</b> rojos/rosas · <b>V</b> violetas · <b>B</b> azules · <b>G</b> verdes · <b>E</b> tierras · <b>K</b> grises/negros. Número: <b>01–39</b> cálido · <b>40–49</b> neutro · <b>50–99</b> frío.</div>
+        <div class="n" id="cod-nota" style="font-size:13px;color:var(--siena);margin-top:6px;min-height:1px"></div>
+        <div class="n" style="font-size:12px;color:var(--gris);margin-top:6px">Letra por familia: <b>Y</b> amarillos · <b>O</b> naranjas · <b>R</b> rojos/rosas · <b>V</b> violetas · <b>B</b> azules · <b>G</b> verdes · <b>E</b> tierras · <b>K</b> grises/negros. Número: <b>01–39</b> cálido · <b>40–49</b> neutro · <b>50–99</b> frío. Pulsa una temperatura y la app pone el <b>primer número libre</b> de esa franja.</div>
       </div>
       <div><label>Formato</label>
         <select name="formato"><option>Tubo 15 ml</option><option>Tubo 14 ml</option><option>Tubo 5 ml</option><option>Tubo 10 ml</option><option>Tubo 37 ml</option><option>Godet entero</option><option>Medio godet</option><option>Otro</option></select></div>
@@ -943,6 +946,14 @@ const LETRA_FAMILIA = {'Amarillo':'Y','Naranja':'O','Rojo':'R','Rosa / Magenta':
 function tempDeNumero(n){ n=parseInt(n,10); if(isNaN(n)) return null; if(n>=1&&n<=39) return 'Cálido'; if(n>=40&&n<=49) return 'Neutro'; if(n>=50&&n<=99) return 'Frío'; return null; }
 function tempColorHex(t){ return t==='Cálido'?'#c9622a':(t==='Frío'?'#2e5aa8':(t==='Neutro'?'#6e6a60':'#999')); }
 function partirCodigo(cod){ const m=String(cod||'').trim().toUpperCase().match(/^([A-Z]+)\s*0*(\d{1,2})$/); if(!m) return {letra:'',num:''}; return {letra:m[1],num:m[2].padStart(2,'0')}; }
+function bandaRango(b){ return b==='Cálido'?[1,39]:b==='Neutro'?[40,49]:[50,99]; }
+function normTemp(s){ const t=String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); if(t.indexOf('cal')===0||t==='warm') return 'Cálido'; if(t.indexOf('neu')===0) return 'Neutro'; if(t.indexOf('fri')===0||t==='cold') return 'Frío'; return ''; }
+function siguienteCod(letra,banda,excluirId){
+  const r=bandaRango(banda); const lo=r[0],hi=r[1]; const usados=new Set();
+  (datos.pinturas||[]).forEach(p=>{ if(excluirId&&p.id===excluirId) return; const pc=partirCodigo(p.codClas); if(pc.letra===letra){ const n=parseInt(pc.num,10); if(n>=lo&&n<=hi) usados.add(n); } });
+  for(let n=lo;n<=hi;n++){ if(!usados.has(n)) return letra+String(n).padStart(2,'0'); }
+  return null;
+}
 
 /* ---------- pestañas ---------- */
 const TABS=['inicio','pinturas','catalogo','marcas','datos','obra','biblio','pinceles','paletas'];
@@ -1141,16 +1152,16 @@ $('#exportar').addEventListener('click',()=>{
   descargar(`acuarela-${fecha}.json`, JSON.stringify(datos,null,2), 'application/json');
 });
 $('#exportar-csv').addEventListener('click',()=>{
-  const cols=['nombreEs','nombreEn','marca','familia','subfamilia','pigmentos','pigmentoNombre','opacidad','permanencia','tine','granula','lifting','serie','codigo','formato','estado','cantidad','notas'];
-  const cab=['Nombre ES','Nombre EN','Marca','Familia','Subfamilia','Pigmentos','Nombre pigmento','Opacidad','Permanencia','Tiñe','Granula','Lifting','Serie','Código','Formato','Estado','Cantidad','Notas'];
+  const cols=['nombreEs','nombreEn','marca','familia','subfamilia','pigmentos','pigmentoNombre','opacidad','permanencia','tine','granula','lifting','serie','codigo','codClas','formato','estado','cantidad','notas'];
+  const cab=['Nombre ES','Nombre EN','Marca','Familia','Subfamilia','Pigmentos','Nombre pigmento','Opacidad','Permanencia','Tiñe','Granula','Lifting','Serie','Código','Código clasificación','Formato','Estado','Cantidad','Notas'];
   const f=v=>`"${String(v??'').replace(/"/g,'""')}"`;
   const filas=datos.pinturas.map(p=>cols.map(c=>c==='marca'?nombreMarca(p.marca):(typeof p[c]==='boolean'?(p[c]?'Sí':'No'):p[c])).map(f).join(';'));
   descargar('pinturas.csv','\ufeff'+[cab.map(f).join(';'),...filas].join('\n'),'text/csv;charset=utf-8');
 });
 $('#exportar-xlsx').addEventListener('click',()=>{
   if(typeof XLSX==='undefined'){ alert('Necesitas conexión la primera vez para generar el Excel.'); return; }
-  const cols=['nombreEs','nombreEn','marca','familia','subfamilia','pigmentos','pigmentoNombre','opacidad','permanencia','tine','granula','lifting','serie','codigo','formato','estado','cantidad','swatch','notas'];
-  const cab=['Nombre ES','Nombre EN','Marca','Familia','Subfamilia','Pigmentos','Nombre pigmento','Opacidad','Permanencia','Tiñe','Granula','Lifting','Serie','Código','Formato','Estado','Cantidad','Color','Notas'];
+  const cols=['nombreEs','nombreEn','marca','familia','subfamilia','pigmentos','pigmentoNombre','opacidad','permanencia','tine','granula','lifting','serie','codigo','codClas','formato','estado','cantidad','swatch','notas'];
+  const cab=['Nombre ES','Nombre EN','Marca','Familia','Subfamilia','Pigmentos','Nombre pigmento','Opacidad','Permanencia','Tiñe','Granula','Lifting','Serie','Código','Código clasificación','Formato','Estado','Cantidad','Color','Notas'];
   const aoa=[cab,...datos.pinturas.map(p=>cols.map(c=>c==='marca'?nombreMarca(p.marca):(typeof p[c]==='boolean'?(p[c]?'Sí':'No'):(p[c]??''))))];
   const ws=XLSX.utils.aoa_to_sheet(aoa); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Pinturas'); XLSX.writeFile(wb,'pinturas.xlsx');
 });
@@ -1929,10 +1940,12 @@ function importacionDirecta(filas){
     pigmentos:idx('pigmentos'), pigmentoNombre:idx('nombre del pigmento'), opacidad:idx('opacidad'),
     permanencia:idx('permanencia'), tine:idx('tine'), granula:idx('granula'), lifting:idx('lifting'),
     serie:idx('serie'), swatch:idx('color'), notas:idx('notas'),
+    temp: (idx('temperatura')>=0?idx('temperatura'):idx('temperatura de color')),
     codClas: (idx('código clasificación')>=0?idx('código clasificación'):(idx('codigo clasificacion')>=0?idx('codigo clasificacion'):(idx('código de clasificación')>=0?idx('código de clasificación'):idx('codigo')))) };
   const cuerpo=filas.slice(1);
   const marcasNuevas=new Set();
   const soloCod = (col.nombreEs>=0 && col.marca>=0 && col.codClas>=0 && col.pigmentos<0 && col.opacidad<0 && col.permanencia<0);
+  const soloTemp = (col.nombreEs>=0 && col.marca>=0 && col.temp>=0 && col.codClas<0 && col.pigmentos<0 && col.opacidad<0 && col.permanencia<0);
   const pinturas=cuerpo.map(f=>{
     const g=k=>{ const i=col[k]; return i>=0?String(f[i]??'').trim():''; };
     const marcaTxt=g('marca'); const marcaId=idMarcaImport(marcaTxt, marcasNuevas);
@@ -1942,7 +1955,7 @@ function importacionDirecta(filas){
       tine:/^s/i.test(g('tine')), granula:/^s/i.test(g('granula')), lifting:g('lifting'),
       serie:g('serie'), codigo:'', formato:'Tubo 15 ml', estado:'Lleno', cantidad:1,
       swatch:(/^#/.test(g('swatch'))?g('swatch'):''), notas:g('notas'), codClas:(col.codClas>=0?g('codClas').toUpperCase():'') };
-    o.__soloCod=soloCod;
+    o.__soloCod=soloCod; o.__soloTemp=soloTemp; o.__temp=(col.temp>=0?normTemp(g('temp')):'');
     return o;
   }).filter(p=>p.nombreEs);
   if(!pinturas.length) return false;
@@ -1957,6 +1970,22 @@ function importacionDirecta(filas){
     const norm2=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
     const clave=p=>p.marca+'|'+norm2(p.nombreEs||p.nombreEn);
     const existentes={}; datos.pinturas.forEach(p=>{ existentes[clave(p)]=p; });
+    if(soloTemp){
+      let codificados=0, yaTenian=0, sinEncontrar=0, llenos=0, sinTemp=0;
+      for(const p of pinturas){
+        const ex=existentes[clave(p)];
+        if(!ex){ sinEncontrar++; continue; }
+        if(ex.codClas){ yaTenian++; continue; }
+        if(!p.__temp){ sinTemp++; continue; }
+        const letra=LETRA_FAMILIA[ex.familia]||'X';
+        const cod=siguienteCod(letra,p.__temp,ex.id);
+        if(cod){ ex.codClas=cod; codificados++; } else { llenos++; }
+      }
+      ultimoLote=null;
+      guardar(`${codificados} colores codificados`); rellenarFiltros(); rellenarFiltrosCat(); pintar(); pintarCat(); pintarMarcas(); actualizarBotonesDeshacer();
+      alert(`Códigos asignados por temperatura (solo a los que faltaban):\n· ${codificados} codificados con el primer número libre de su franja (sin colisiones).\n· ${yaTenian} ya tenían código: respetados.`+(sinEncontrar?`\n· ${sinEncontrar} del archivo no se encontraron en tus pinturas.`:'')+(sinTemp?`\n· ${sinTemp} sin temperatura indicada.`:'')+(llenos?`\n· ${llenos} sin hueco libre en su franja.`:''));
+      return true;
+    }
     let nuevos=0, actualizados=0;
     for(const p of pinturas){
       const ex=existentes[clave(p)];
@@ -2353,14 +2382,19 @@ function actualizarChipTemp(){
 }
 (function(){
   const el=document.getElementById('cod-clas');
-  if(el) el.addEventListener('input',actualizarChipTemp);
-  const b=document.getElementById('cod-auto');
-  if(b) b.addEventListener('click',()=>{
+  if(el) el.addEventListener('input',()=>{ actualizarChipTemp(); const n=document.getElementById('cod-nota'); if(n) n.textContent=''; });
+  function asignarTemp(banda){
     const fam=form.elements.familia.value; const letra=LETRA_FAMILIA[fam]||'X';
-    const {num}=partirCodigo(el.value);
-    el.value = letra + (num||''); actualizarChipTemp(); el.focus();
-    if(!num) toast('Letra puesta: añade el número de temperatura (01–39 cálido, 40–49 neutro, 50–99 frío)');
-  });
+    const cod=siguienteCod(letra, banda, form.elements.id.value||null);
+    const nota=document.getElementById('cod-nota');
+    if(!cod){ if(nota) nota.textContent=`No quedan números libres en ${fam.toLowerCase()} ${banda.toLowerCase()}.`; return; }
+    document.getElementById('cod-clas').value=cod; actualizarChipTemp();
+    const r=bandaRango(banda);
+    if(nota) nota.textContent=`Asignado ${cod}: primer número libre en ${fam.toLowerCase()} ${banda.toLowerCase()} (franja ${String(r[0]).padStart(2,'0')}–${r[1]}).`;
+  }
+  const bc=document.getElementById('cod-calido'); if(bc) bc.addEventListener('click',()=>asignarTemp('Cálido'));
+  const bn=document.getElementById('cod-neutro'); if(bn) bn.addEventListener('click',()=>asignarTemp('Neutro'));
+  const bf=document.getElementById('cod-frio'); if(bf) bf.addEventListener('click',()=>asignarTemp('Frío'));
 })();
 
 /* ---------- arranque ---------- */
