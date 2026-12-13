@@ -229,7 +229,7 @@
 
 <header>
   <div class="barra">
-    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 36 · número automático por temperatura</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
+    <h1>Estudio de acuarela <small id="resumen"></small><small style="color:var(--siena)">versión 37 · paleta de paisaje recomendada</small><small id="dbx-punto" title="Estado de Dropbox"></small></h1>
   </div>
   <nav role="tablist">
     <button role="tab" aria-selected="false" data-tab="inicio">Inicio</button>
@@ -564,7 +564,8 @@
   <div class="herr">
     <input type="search" id="pa-buscar" placeholder="Buscar paleta…" autocomplete="off">
     <select id="pa-clase"><option value="">Todas las clases</option><option>Estudio</option><option>Apuntes</option><option>Campo</option></select>
-    <button class="btn" id="nueva-paleta" style="margin-left:auto">+ Nueva paleta</button>
+    <button class="btn sec" id="paleta-paisaje" style="margin-left:auto">✨ Paleta de paisaje</button>
+    <button class="btn" id="nueva-paleta">+ Nueva paleta</button>
   </div>
   <p class="cuenta" id="pa-cuenta"></p>
   <div class="obras" id="pa-lista"></div>
@@ -1724,6 +1725,57 @@ async function pintarPaletas(){
 $('#pa-lista').addEventListener('click',e=>{ const b=e.target.closest('[data-id]'); if(b) abrirPaleta(b.dataset.id); });
 const dlgPa=$('#dlg-paleta'), formPa=$('#form-paleta');
 $('#nueva-paleta').addEventListener('click',()=>abrirPaleta(null)); $('#cancelar-paleta').addEventListener('click',()=>dlgPa.close());
+/* ---- Paleta de paisaje recomendada (complementarios enfrentados) ---- */
+const RECO_PAISAJE=[
+  {n:'Ultramar ultrafino',m:'sch',pig:'PB29'},
+  {n:'Azul cobalto',m:'wn',pig:'PB28'},
+  {n:'Azul ftalo (matiz verde)',m:'sch',pig:'PB15'},
+  {n:'Verde de Hooker',m:'hol',pig:'PG7'},
+  {n:'Verde esmeralda',m:'wn',pig:'PG18'},
+  {n:'Violeta de cobalto',m:'wn',pig:'PV14'},
+  {n:'Violeta de perileno',m:'ds',pig:'PV29'},
+  {n:'Siena tostada',m:'ds',pig:'PBr7'},
+  {n:'Siena natural',m:'wn',pig:'PY42'},
+  {n:'Rojo de pyrrol',m:'ds',pig:'PR254'},
+  {n:'Magenta quinacridona',m:'wn',pig:'PR122'},
+  {n:'Carmesí alizarina permanente',m:'wn',pig:'PR206'},
+  {n:'Limón Winsor',m:'wn',pig:'PY175'},
+  {n:'Amarillo indio',m:'wn',pig:'PY153'},
+  {n:'Siena tostada',m:'wn',pig:'PR101'},
+  {n:'Sombra tostada',m:'wn',pig:'PBr7'}
+];
+const _normp=s=>(s||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+function paletaPaisajeRecomendada(){
+  if(!datos.pinturas.length){ alert('Primero añade tus pinturas en la pestaña Pinturas.'); return; }
+  const usados=new Set(), ids=[], faltan=[];
+  for(const r of RECO_PAISAJE){
+    const nn=_normp(r.n), pig=_normp(r.pig);
+    let cand=datos.pinturas.filter(p=>!usados.has(p.id)&&p.marca===r.m&&_normp(p.nombreEs)===nn);
+    if(cand.length>1){ const f=cand.filter(p=>_normp(p.pigmentos).includes(pig)); if(f.length) cand=f; }
+    let hit=cand[0];
+    if(!hit) hit=datos.pinturas.filter(p=>!usados.has(p.id)&&p.marca===r.m&&_normp(p.pigmentos).includes(pig))[0];
+    if(!hit) hit=datos.pinturas.filter(p=>!usados.has(p.id)&&_normp(p.nombreEs)===nn)[0];
+    if(hit){ usados.add(hit.id); ids.push(hit.id); } else faltan.push(r.n+' ('+r.pig+')');
+  }
+  abrirPaleta(null);
+  formPa.elements.nombre.value='Paisaje (complementarios)';
+  if(formPa.elements.tematica) formPa.elements.tematica.value='Paisaje';
+  if(formPa.elements.clase) formPa.elements.clase.value='Campo';
+  formPa.elements.comentarios.value=
+    'Dos filas enfrentadas por complementarios; el canal central de la paleta es el gris de cada pareja.\n'+
+    'Ultramar PB29 ↔ Siena tostada PBr7 (DS)\n'+
+    'Azul cobalto PB28 ↔ Siena natural PY42\n'+
+    'Azul ftalo PB15:3 ↔ Rojo de pyrrol PR254\n'+
+    'Verde de Hooker PG7 ↔ Magenta PR122\n'+
+    'Verde esmeralda PG18 ↔ Alizarina PR206\n'+
+    'Violeta de cobalto PV14 ↔ Limón PY175\n'+
+    'Violeta de perileno PV29 ↔ Amarillo indio\n'+
+    'Modificadores (apagar/oscurecer): Siena tostada PR101 (W&N) y Sombra tostada PBr7 (W&N).'+
+    (faltan.length?('\n\nNo encontrados automáticamente en tus tubos: '+faltan.join(', ')+'. Búscalos a mano abajo o revisa su marca/pigmento.'):'');
+  formPa._sel=ids; pintarColoresPaleta();
+  if(faltan.length) alert('Paleta preparada con '+ids.length+' de 16 tubos.\nNo encontré: '+faltan.join(', ')+'.\nRevisa la lista y pulsa «Guardar paleta».');
+}
+$('#paleta-paisaje').addEventListener('click',paletaPaisajeRecomendada);
 function pintarElegidosPaleta(){
   const cont=document.getElementById('pa-elegidos'); const sel=formPa._sel||[];
   if(!sel.length){ cont.innerHTML='<span style="font-size:13px;color:var(--gris)">Ningún color todavía. Abre «Elegir colores de mis tubos».</span>'; return; }
